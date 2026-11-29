@@ -13,11 +13,62 @@ enum Role {
   ADMIN
 }
 
+enum AccountType {
+  WALLET
+  ESCROW
+  PLATFORM
+  EXTERNAL
+}
+
+enum EntryDirection {
+  DEBIT
+  CREDIT
+}
+
 model User {
-  id           String   @id @default(cuid())
-  email        String   @unique
+  id           String    @id @default(cuid())
+  email        String    @unique
   name         String
   passwordHash String
-  role         Role     @default(BACKER)
-  createdAt    DateTime @default(now())
+  role         Role      @default(BACKER)
+  createdAt    DateTime  @default(now())
+  accounts     Account[]
+}
+
+model Account {
+  id         String         @id @default(cuid())
+  code       String         @unique
+  type       AccountType
+  name       String
+  userId     String?
+  campaignId String?
+  balance    Int            @default(0)
+  createdAt  DateTime       @default(now())
+  user       User?          @relation(fields: [userId], references: [id])
+  entries    LedgerEntry[]
+
+  @@index([userId])
+}
+
+model LedgerTransaction {
+  id             String        @id @default(cuid())
+  type           String
+  description    String
+  idempotencyKey String?       @unique
+  createdAt      DateTime      @default(now())
+  entries        LedgerEntry[]
+}
+
+model LedgerEntry {
+  id            String            @id @default(cuid())
+  transactionId String
+  accountId     String
+  direction     EntryDirection
+  amount        Int
+  createdAt     DateTime          @default(now())
+  transaction   LedgerTransaction @relation(fields: [transactionId], references: [id])
+  account       Account           @relation(fields: [accountId], references: [id])
+
+  @@index([transactionId])
+  @@index([accountId])
 }

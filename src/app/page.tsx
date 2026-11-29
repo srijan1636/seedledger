@@ -1,69 +1,250 @@
-import Image from "next/image";
+import Link from "next/link";
+import type { CSSProperties } from "react";
+import TicketCard from "@/components/TicketCard";
+
+type Shape =
+  | { t: "path"; d: string }
+  | { t: "circle"; cx: number; cy: number; r: number }
+  | { t: "rect"; x: number; y: number; w: number; h: number; rx: number };
+
+type Step = {
+  label: string;
+  note: string;
+  tone: "gold" | "mint";
+  shapes: Shape[];
+};
+
+const steps: Step[] = [
+  {
+    label: "Back early",
+    note: "Plant a small amount",
+    tone: "mint",
+    shapes: [
+      { t: "path", d: "M32 54V32" },
+      { t: "path", d: "M32 38C32 28 25 23 16 23C16 31 22 38 32 38Z" },
+      { t: "path", d: "M32 31C32 23 39 17 49 17C49 26 42 31 32 31Z" },
+      { t: "path", d: "M18 54H46" },
+    ],
+  },
+  {
+    label: "Held in escrow",
+    note: "Safe until proven",
+    tone: "gold",
+    shapes: [
+      { t: "rect", x: 16, y: 28, w: 32, h: 24, rx: 5 },
+      { t: "path", d: "M22 28V22a10 10 0 0 1 20 0V28" },
+      { t: "circle", cx: 32, cy: 39, r: 3 },
+      { t: "path", d: "M32 42V46" },
+    ],
+  },
+  {
+    label: "Prove progress",
+    note: "Milestones release funds",
+    tone: "mint",
+    shapes: [
+      { t: "path", d: "M20 54V12" },
+      { t: "path", d: "M20 14H46L40 24L46 34H20" },
+    ],
+  },
+  {
+    label: "Share earnings",
+    note: "Split by what you put in",
+    tone: "gold",
+    shapes: [
+      { t: "circle", cx: 32, cy: 18, r: 9 },
+      { t: "path", d: "M32 27V36" },
+      { t: "path", d: "M32 36L18 46" },
+      { t: "path", d: "M32 36L46 46" },
+      { t: "circle", cx: 16, cy: 52, r: 5 },
+      { t: "circle", cx: 48, cy: 52, r: 5 },
+    ],
+  },
+  {
+    label: "Watch it grow",
+    note: "Until the cap is reached",
+    tone: "mint",
+    shapes: [
+      { t: "path", d: "M12 52H54" },
+      { t: "path", d: "M12 52V12" },
+      { t: "path", d: "M18 44L29 33L37 40L52 20" },
+      { t: "path", d: "M43 20H52V29" },
+    ],
+  },
+  {
+    label: "Every rupee tracked",
+    note: "A ledger you can read",
+    tone: "gold",
+    shapes: [
+      { t: "rect", x: 14, y: 10, w: 36, h: 44, rx: 4 },
+      { t: "path", d: "M22 22H42" },
+      { t: "path", d: "M22 30H42" },
+      { t: "path", d: "M22 38H34" },
+    ],
+  },
+];
+
+const facts = [
+  {
+    title: "Integer paise",
+    text: "Money is stored as whole numbers, so there are no rounding errors.",
+  },
+  {
+    title: "Double-entry",
+    text: "Every movement is recorded twice, and debits always equal credits.",
+  },
+  {
+    title: "Idempotent",
+    text: "A double-click or retry can never charge you twice.",
+  },
+  {
+    title: "Escrow",
+    text: "Funds are released only when milestones are approved.",
+  },
+];
+
+function Glyph({ shapes, animated }: { shapes: Shape[]; animated?: boolean }) {
+  const cls = animated ? "d" : undefined;
+  return (
+    <svg
+      viewBox="0 0 64 64"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {shapes.map((s, k) => {
+        if (s.t === "path") {
+          return <path key={k} className={cls} pathLength={1} d={s.d} />;
+        }
+        if (s.t === "circle") {
+          return (
+            <circle
+              key={k}
+              className={cls}
+              pathLength={1}
+              cx={s.cx}
+              cy={s.cy}
+              r={s.r}
+            />
+          );
+        }
+        return (
+          <rect
+            key={k}
+            className={cls}
+            pathLength={1}
+            x={s.x}
+            y={s.y}
+            width={s.w}
+            height={s.h}
+            rx={s.rx}
+          />
+        );
+      })}
+    </svg>
+  );
+}
+
+const rv = (n: number) => ({ "--r": n }) as CSSProperties;
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
+    <>
+      {/* Opening animation: six icons rise and draw, then this screen slides up */}
+      <div className="intro" aria-hidden="true">
+        <div className="intro-row">
+          {steps.map((step, i) => (
+            <div
+              key={step.label}
+              className={`intro-icon tone-${step.tone}`}
+              style={{ "--i": i } as CSSProperties}
             >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+              <Glyph shapes={step.shapes} animated />
+            </div>
+          ))}
+        </div>
+        <div className="intro-brand">
+          Seed<span>Ledger</span>
+        </div>
+      </div>
+
+      <main className="wrap">
+        <nav className="nav reveal" style={rv(0)}>
+          <Link href="/" className="brand">
+            Seed<span>Ledger</span>
+          </Link>
+          <div className="nav-links">
+            <Link href="/login" className="btn">
+              Log in
+            </Link>
+            <Link href="/signup" className="btn btn-primary">
+              Get started
+            </Link>
+          </div>
+        </nav>
+
+        <section className="hero hero-split">
+          <div>
+            <span className="tag reveal" style={rv(1)}>
+              Demo with simulated money
+            </span>
+            <h1 className="reveal" style={rv(2)}>
+              Back creators early. <em>Share in what they earn.</em>
+            </h1>
+            <p className="lead reveal" style={rv(3)}>
+              Fund a creator before they are famous. Your money waits safely in
+              escrow, is released as they hit milestones, and you get a share of
+              their earnings until you have received 1.5x back.
+            </p>
+            <div className="cta reveal" style={rv(4)}>
+              <Link href="/signup" className="btn btn-primary">
+                Start backing
+              </Link>
+              <Link href="/login" className="btn">
+                I already have an account
+              </Link>
+            </div>
+          </div>
+
+          <div className="reveal" style={rv(3)}>
+            <TicketCard />
+          </div>
+        </section>
+
+        <section className="reveal how" style={rv(6)}>
+          <h2 className="section-title">How it works</h2>
+          <p className="section-sub">
+            Six steps from a small bet to a shared return.
           </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+          <div className="story">
+            {steps.map((step) => (
+              <div key={step.label} className="story-item">
+                <div className={`icon-box tone-${step.tone}`}>
+                  <Glyph shapes={step.shapes} />
+                </div>
+                <div className="step-label">{step.label}</div>
+                <div className="step-note">{step.note}</div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="facts reveal" style={rv(7)}>
+          {facts.map((f) => (
+            <div key={f.title} className="fact">
+              <h3>{f.title}</h3>
+              <p>{f.text}</p>
+            </div>
+          ))}
+        </section>
+
+        <p className="footer-note">
+          SeedLedger is a portfolio demo. All money is simulated. It is not a
+          real financial product.
+        </p>
       </main>
-    </div>
+    </>
   );
 }
