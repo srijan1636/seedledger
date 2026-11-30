@@ -177,3 +177,12 @@ export async function topUp(
     idempotencyKey,
   });
 }
+
+/** Top-up for a signed-in user. The key is scoped to the user, so two users can never clash. */
+export async function topUpWithClientKey(
+  userId: string,
+  amount: number,
+  clientKey: string,
+) {
+  return topUp(userId, amount, `topup:${userId}:${clientKey}`);
+}
