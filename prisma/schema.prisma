@@ -25,26 +25,46 @@ enum EntryDirection {
   CREDIT
 }
 
+enum CampaignStatus {
+  FUNDING
+  FUNDED
+  LIVE
+  FAILED
+}
+
+enum MilestoneStatus {
+  PENDING
+  SUBMITTED
+  APPROVED
+}
+
+enum PledgeStatus {
+  ACTIVE
+  REFUNDED
+}
+
 model User {
-  id           String    @id @default(cuid())
-  email        String    @unique
+  id           String     @id @default(cuid())
+  email        String     @unique
   name         String
   passwordHash String
-  role         Role      @default(BACKER)
-  createdAt    DateTime  @default(now())
+  role         Role       @default(BACKER)
+  createdAt    DateTime   @default(now())
   accounts     Account[]
+  campaigns    Campaign[]
+  pledges      Pledge[]
 }
 
 model Account {
-  id         String         @id @default(cuid())
-  code       String         @unique
+  id         String        @id @default(cuid())
+  code       String        @unique
   type       AccountType
   name       String
   userId     String?
   campaignId String?
-  balance    Int            @default(0)
-  createdAt  DateTime       @default(now())
-  user       User?          @relation(fields: [userId], references: [id])
+  balance    Int           @default(0)
+  createdAt  DateTime      @default(now())
+  user       User?         @relation(fields: [userId], references: [id])
   entries    LedgerEntry[]
 
   @@index([userId])
@@ -71,4 +91,54 @@ model LedgerEntry {
 
   @@index([transactionId])
   @@index([accountId])
+}
+
+model Campaign {
+  id           String         @id @default(cuid())
+  creatorId    String
+  title        String
+  description  String
+  goalPaise    Int
+  raisedPaise  Int            @default(0)
+  sharePercent Int
+  capPercent   Int            @default(150)
+  shareMonths  Int
+  deadline     DateTime
+  status       CampaignStatus @default(FUNDING)
+  createdAt    DateTime       @default(now())
+  creator      User           @relation(fields: [creatorId], references: [id])
+  milestones   Milestone[]
+  pledges      Pledge[]
+
+  @@index([creatorId])
+  @@index([status])
+}
+
+model Milestone {
+  id          String          @id @default(cuid())
+  campaignId  String
+  position    Int
+  title       String
+  amountPaise Int
+  status      MilestoneStatus @default(PENDING)
+  proofNote   String?
+  submittedAt DateTime?
+  approvedAt  DateTime?
+  campaign    Campaign        @relation(fields: [campaignId], references: [id])
+
+  @@unique([campaignId, position])
+}
+
+model Pledge {
+  id          String       @id @default(cuid())
+  campaignId  String
+  backerId    String
+  amountPaise Int
+  status      PledgeStatus @default(ACTIVE)
+  createdAt   DateTime     @default(now())
+  campaign    Campaign     @relation(fields: [campaignId], references: [id])
+  backer      User         @relation(fields: [backerId], references: [id])
+
+  @@index([campaignId])
+  @@index([backerId])
 }

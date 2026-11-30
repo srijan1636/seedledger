@@ -13,6 +13,8 @@ export type PostInput = {
   description: string;
   lines: JournalLine[];
   idempotencyKey?: string;
+  /** Extra database work that succeeds or fails together with the money movement. */
+  inside?: (tx: Prisma.TransactionClient) => Promise<void>;
 };
 
 export type PostResult = { transactionId: string; replayed: boolean };
@@ -95,6 +97,9 @@ export async function postTransaction(input: PostInput): Promise<PostResult> {
           });
         }
 
+        // Extra work (pledge, milestone, refund mark). If it throws, everything rolls back.
+        if (input.inside) await input.inside(tx);
+
         return { transactionId: created.id, replayed: false };
       },
       { maxWait: 30000, timeout: 30000 },
@@ -146,11 +151,13 @@ export async function transfer(args: {
   type: string;
   description: string;
   idempotencyKey?: string;
+  inside?: (tx: Prisma.TransactionClient) => Promise<void>;
 }) {
   return postTransaction({
     type: args.type,
     description: args.description,
     idempotencyKey: args.idempotencyKey,
+    inside: args.inside,
     lines: [
       { accountId: args.from, direction: "DEBIT", amount: args.amount },
       { accountId: args.to, direction: "CREDIT", amount: args.amount },
