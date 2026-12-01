@@ -1,11 +1,13 @@
 import "../wallet.css";
+import "../campaigns.css";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { getCurrentUser } from "@/lib/current-user";
 import { getOrCreateWallet } from "@/lib/services/ledger";
+import { prisma } from "@/lib/prisma";
 import { formatPaise } from "@/lib/money";
-import SignOutButton from "@/components/SignOutButton";
+import { statusLabel } from "@/lib/campaign-view";
+import AppNav from "@/components/AppNav";
 import AddMoney from "@/components/AddMoney";
 
 export const dynamic = "force-dynamic";
@@ -17,31 +19,34 @@ const roleText = {
 } as const;
 
 export default async function DashboardPage() {
-  const session = await getServerSession(authOptions);
-  if (!session) redirect("/login");
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
 
-  const { id, name, role } = session.user;
-  const wallet = await getOrCreateWallet(id);
+  const wallet = await getOrCreateWallet(user.id);
+  const myCampaigns =
+    user.role === "CREATOR"
+      ? await prisma.campaign.findMany({
+          where: { creatorId: user.id },
+          orderBy: { createdAt: "desc" },
+          take: 5,
+        })
+      : [];
+  const myPledges = await prisma.pledge.findMany({
+    where: { backerId: user.id },
+    orderBy: { createdAt: "desc" },
+    take: 5,
+    include: { campaign: { select: { id: true, title: true } } },
+  });
 
   return (
-    <div className="auth-page">
-      <div className="wrap">
-        <nav className="nav">
-          <Link href="/" className="brand">
-            Seed<span>Ledger</span>
-          </Link>
-          <div className="nav-actions">
-            <Link href="/ledger" className="btn">
-              Ledger
-            </Link>
-            <SignOutButton />
-          </div>
-        </nav>
-      </div>
+    <div className="auth-page cp">
+      <AppNav loggedIn isAdmin={user.role === "ADMIN"} />
 
       <main className="wrap dash">
-        <span className="tag">{roleText[role]}</span>
-        <h1 className="dash-title">Hello, {name}</h1>
+        <span className="tag">{roleText[user.role]}</span>
+        <h1 className="cp-title" style={{ marginTop: 18 }}>
+          Hello, {user.name}
+        </h1>
 
         <div className="dash-grid">
           <section className="panel panel-gold">
@@ -54,14 +59,72 @@ export default async function DashboardPage() {
           </section>
 
           <section className="panel">
-            <h2>Where did my money go?</h2>
+            <h2>Where to next?</h2>
             <p className="panel-text">
               Every rupee that moves is written to the ledger as a debit and a
-              credit that always match. Open it to see each movement.
+              credit that always match.
             </p>
-            <Link href="/ledger" className="btn btn-primary">
-              View my ledger
-            </Link>
+            <div className="dash-links">
+              <Link href="/campaigns" className="btn btn-primary">
+                Browse campaigns
+              </Link>
+              {user.role === "CREATOR" && (
+                <Link href="/campaigns/new" className="btn">
+                  Create a campaign
+                </Link>
+              )}
+              <Link href="/ledger" className="btn">
+                View my ledger
+              </Link>
+              {user.role === "ADMIN" && (
+                <Link href="/admin" className="btn">
+                  Admin panel
+                </Link>
+              )}
+            </div>
+          </section>
+
+          {user.role === "CREATOR" && (
+            <section className="panel">
+              <h2>Your campaigns</h2>
+              {myCampaigns.length === 0 ? (
+                <p className="panel-text">
+                  You have not started a campaign yet.
+                </p>
+              ) : (
+                <ul className="mini-list">
+                  {myCampaigns.map((c) => (
+                    <li key={c.id}>
+                      <Link href={`/campaigns/${c.id}`}>{c.title}</Link>
+                      <span className={`status-pill st-${c.status}`}>
+                        {statusLabel[c.status]}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
+
+          <section className="panel">
+            <h2>Your pledges</h2>
+            {myPledges.length === 0 ? (
+              <p className="panel-text">You have not backed a campaign yet.</p>
+            ) : (
+              <ul className="mini-list">
+                {myPledges.map((p) => (
+                  <li key={p.id}>
+                    <Link href={`/campaigns/${p.campaign.id}`}>
+                      {p.campaign.title}
+                    </Link>
+                    <span>
+                      {formatPaise(p.amountPaise)}
+                      {p.status === "REFUNDED" ? " (refunded)" : ""}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
         </div>
       </main>
