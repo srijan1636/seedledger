@@ -1,0 +1,49 @@
+.earn-note {
+  color: var(--dim);
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 0 0 16px;
+}
+.earn-box {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.earn-form {
+  padding: 20px;
+  border-radius: 18px;
+  border: 1px solid rgba(233, 180, 76, 0.3);
+  background: rgba(255, 255, 255, 0.03);
+}
+.earn-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.earn-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 14px 18px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.03);
+  font-size: 14px;
+  color: var(--soft);
+}
+.earn-item strong {
+  color: var(--white);
+  font-weight: 500;
+}
+.earn-item .earn-paid {
+  color: var(--mint);
+}
+.earn-date {
+  color: var(--dim);
+  font-size: 13px;
+}

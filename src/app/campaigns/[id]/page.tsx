@@ -1,9 +1,11 @@
+import "../../earnings.css";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/current-user";
 import { getOrCreateWallet } from "@/lib/services/ledger";
 import { canSubmitMilestone } from "@/lib/engine/campaign";
+import { capFor } from "@/lib/engine/payout";
 import { formatPaise } from "@/lib/money";
 import {
   daysLeft,
@@ -16,6 +18,7 @@ import AppNav from "@/components/AppNav";
 import ActionButton from "@/components/ActionButton";
 import BackForm from "@/components/BackForm";
 import SubmitProof from "@/components/SubmitProof";
+import EarningsForm from "@/components/EarningsForm";
 
 export const dynamic = "force-dynamic";
 
@@ -36,11 +39,27 @@ export default async function CampaignPage({
   });
   if (!campaign) notFound();
 
-  const [backerGroups, escrow, wallet] = await Promise.all([
-    prisma.pledge.groupBy({ by: ["backerId"], where: { campaignId: id } }),
-    prisma.account.findUnique({ where: { code: `ESCROW:${id}` } }),
-    user ? getOrCreateWallet(user.id) : Promise.resolve(null),
-  ]);
+  const [backerGroups, escrow, wallet, pledgeSums, payoutSums, earnings] =
+    await Promise.all([
+      prisma.pledge.groupBy({ by: ["backerId"], where: { campaignId: id } }),
+      prisma.account.findUnique({ where: { code: `ESCROW:${id}` } }),
+      user ? getOrCreateWallet(user.id) : Promise.resolve(null),
+      prisma.pledge.groupBy({
+        by: ["backerId"],
+        where: { campaignId: id, status: "ACTIVE" },
+        _sum: { amountPaise: true },
+      }),
+      prisma.payout.groupBy({
+        by: ["backerId"],
+        where: { campaignId: id },
+        _sum: { amountPaise: true },
+      }),
+      prisma.earning.findMany({
+        where: { campaignId: id },
+        orderBy: { createdAt: "desc" },
+        take: 10,
+      }),
+    ]);
 
   const isOwner = user?.id === campaign.creatorId;
   const isAdmin = user?.role === "ADMIN";
@@ -55,13 +74,39 @@ export default async function CampaignPage({
     status: m.status,
   }));
 
+  // Earnings and payouts
+  const pledgedBy = new Map<string, number>(
+    pledgeSums.map(
+      (p) => [p.backerId, p._sum.amountPaise ?? 0] as [string, number],
+    ),
+  );
+  const receivedBy = new Map<string, number>(
+    payoutSums.map(
+      (p) => [p.backerId, p._sum.amountPaise ?? 0] as [string, number],
+    ),
+  );
+  const totalCap = [...pledgedBy.values()].reduce(
+    (sum, pledged) => sum + capFor(pledged, campaign.capPercent),
+    0,
+  );
+  const totalReceived = [...receivedBy.values()].reduce((s, v) => s + v, 0);
+  const myPledged = user ? (pledgedBy.get(user.id) ?? 0) : 0;
+  const myReceived = user ? (receivedBy.get(user.id) ?? 0) : 0;
+  const myCap = capFor(myPledged, campaign.capPercent);
+  const showEarnings = campaign.status === "LIVE" || earnings.length > 0;
+  const sharingEnds = campaign.liveAt
+    ? new Date(
+        campaign.liveAt.getTime() + campaign.shareMonths * 30 * 86_400_000,
+      )
+    : null;
+
   const stateNote = {
     FUNDING: open
       ? `${daysLeft(campaign.deadline)} day(s) left. If the goal is not reached by ${formatDate(campaign.deadline)}, every backer is refunded.`
       : "The deadline has passed. Waiting for the refund to be processed.",
     FUNDED:
       "Goal reached. The money is held in escrow and released one milestone at a time, after the admin approves each proof.",
-    LIVE: "All milestones are released. This is where sharing earnings with backers starts.",
+    LIVE: "All milestones are released. The creator now reports earnings, and backers receive their share.",
     FAILED: "The goal was not reached, so every backer was refunded.",
   }[campaign.status];
 
@@ -178,6 +223,79 @@ export default async function CampaignPage({
                 })}
               </ul>
             </div>
+
+            {showEarnings && (
+              <div className="earn-box">
+                <div>
+                  <h2 className="section-h">Earnings and payouts</h2>
+                  <p className="earn-note">
+                    Each time the creator reports earnings,{" "}
+                    {campaign.sharePercent}% goes to backers in proportion to
+                    what they put in, until each backer has received{" "}
+                    {campaign.capPercent / 100}x.
+                    {sharingEnds
+                      ? ` Sharing runs until ${formatDate(sharingEnds)}.`
+                      : ""}
+                  </p>
+
+                  <div className="bar">
+                    <div
+                      className="bar-fill"
+                      style={{
+                        width: `${percentFunded(totalReceived, totalCap)}%`,
+                      }}
+                    />
+                  </div>
+                  <div className="cp-row" style={{ marginTop: 10 }}>
+                    <span>
+                      <strong>{formatPaise(totalReceived)}</strong> paid to
+                      backers, of up to {formatPaise(totalCap)}
+                    </span>
+                    <span>{percentFunded(totalReceived, totalCap)}%</span>
+                  </div>
+                </div>
+
+                {myPledged > 0 && (
+                  <p className="state-note">
+                    You put in {formatPaise(myPledged)}. You have received{" "}
+                    {formatPaise(myReceived)} of up to {formatPaise(myCap)}.
+                  </p>
+                )}
+
+                {isOwner && campaign.status === "LIVE" && wallet && (
+                  <EarningsForm
+                    campaignId={campaign.id}
+                    sharePercent={campaign.sharePercent}
+                    walletPaise={wallet.balance}
+                  />
+                )}
+
+                {earnings.length > 0 ? (
+                  <ul className="earn-list">
+                    {earnings.map((e) => (
+                      <li key={e.id} className="earn-item">
+                        <span>
+                          Reported{" "}
+                          <strong>{formatPaise(e.reportedPaise)}</strong>
+                          {e.note ? ` · ${e.note}` : ""}
+                        </span>
+                        <span>
+                          Share {formatPaise(e.sharePaise)} ·{" "}
+                          <span className="earn-paid">
+                            Paid {formatPaise(e.paidPaise)}
+                          </span>
+                        </span>
+                        <span className="earn-date">
+                          {formatDate(e.createdAt)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="earn-note">No earnings reported yet.</p>
+                )}
+              </div>
+            )}
           </div>
 
           <aside className="detail-side">

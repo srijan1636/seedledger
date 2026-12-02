@@ -229,7 +229,7 @@ export async function approveMilestone(milestoneId: string) {
       if (stillOpen === 0) {
         await tx.campaign.update({
           where: { id: campaign.id },
-          data: { status: "LIVE" },
+          data: { status: "LIVE", liveAt: new Date() },
         });
       }
     },

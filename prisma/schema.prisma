@@ -53,6 +53,7 @@ model User {
   accounts     Account[]
   campaigns    Campaign[]
   pledges      Pledge[]
+  payouts      Payout[]
 }
 
 model Account {
@@ -105,10 +106,13 @@ model Campaign {
   shareMonths  Int
   deadline     DateTime
   status       CampaignStatus @default(FUNDING)
+  liveAt       DateTime?
   createdAt    DateTime       @default(now())
   creator      User           @relation(fields: [creatorId], references: [id])
   milestones   Milestone[]
   pledges      Pledge[]
+  earnings     Earning[]
+  payouts      Payout[]
 
   @@index([creatorId])
   @@index([status])
@@ -141,4 +145,35 @@ model Pledge {
 
   @@index([campaignId])
   @@index([backerId])
+}
+
+model Earning {
+  id            String   @id @default(cuid())
+  campaignId    String
+  reportedPaise Int
+  sharePaise    Int
+  paidPaise     Int
+  note          String?
+  clientKey     String   @unique
+  createdAt     DateTime @default(now())
+  campaign      Campaign @relation(fields: [campaignId], references: [id])
+  payouts       Payout[]
+
+  @@index([campaignId])
+}
+
+model Payout {
+  id          String   @id @default(cuid())
+  earningId   String
+  campaignId  String
+  backerId    String
+  amountPaise Int
+  createdAt   DateTime @default(now())
+  earning     Earning  @relation(fields: [earningId], references: [id])
+  campaign    Campaign @relation(fields: [campaignId], references: [id])
+  backer      User     @relation(fields: [backerId], references: [id])
+
+  @@index([campaignId])
+  @@index([backerId])
+  @@index([earningId])
 }
