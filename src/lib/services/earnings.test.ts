@@ -17,8 +17,8 @@ if (!process.env.DATABASE_URL?.includes("seedledger_test")) {
 async function resetDb() {
   await prisma.payout.deleteMany();
   await prisma.earning.deleteMany();
-  await prisma.payout.deleteMany();
-  await prisma.earning.deleteMany();
+  await prisma.ledgerEntry.deleteMany();
+  await prisma.ledgerTransaction.deleteMany();
   await prisma.pledge.deleteMany();
   await prisma.milestone.deleteMany();
   await prisma.campaign.deleteMany();

@@ -193,3 +193,23 @@ export async function topUpWithClientKey(
 ) {
   return topUp(userId, amount, `topup:${userId}:${clientKey}`);
 }
+
+/** Simulated withdrawal: the user's wallet back to the simulated bank. */
+export async function withdrawWithClientKey(
+  userId: string,
+  amount: number,
+  clientKey: string,
+) {
+  const [wallet, bank] = await Promise.all([
+    getOrCreateWallet(userId),
+    getSystemAccount("EXTERNAL_BANK"),
+  ]);
+  return transfer({
+    from: wallet.id,
+    to: bank.id,
+    amount,
+    type: "WITHDRAWAL",
+    description: "Simulated withdrawal to bank",
+    idempotencyKey: `withdraw:${userId}:${clientKey}`,
+  });
+}

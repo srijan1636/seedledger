@@ -9,6 +9,7 @@ import { formatPaise } from "@/lib/money";
 import { statusLabel } from "@/lib/campaign-view";
 import AppNav from "@/components/AppNav";
 import AddMoney from "@/components/AddMoney";
+import WithdrawMoney from "@/components/WithdrawMoney";
 
 export const dynamic = "force-dynamic";
 
@@ -56,6 +57,7 @@ export default async function DashboardPage() {
               Simulated money you can use to back creators.
             </p>
             <AddMoney />
+            <WithdrawMoney balancePaise={wallet.balance} />
           </section>
 
           <section className="panel">
