@@ -44,16 +44,23 @@ enum PledgeStatus {
 }
 
 model User {
-  id           String     @id @default(cuid())
-  email        String     @unique
-  name         String
-  passwordHash String
-  role         Role       @default(BACKER)
-  createdAt    DateTime   @default(now())
-  accounts     Account[]
-  campaigns    Campaign[]
-  pledges      Pledge[]
-  payouts      Payout[]
+  id              String     @id @default(cuid())
+  email           String     @unique
+  name            String
+  passwordHash    String
+  role            Role       @default(BACKER)
+  createdAt       DateTime   @default(now())
+  youtubeChannelId String?   @unique
+  youtubeTitle    String?
+  youtubeHandle   String?
+  youtubeThumb    String?
+  youtubeSubs     Int?
+  youtubeVideos   Int?
+  youtubeLinkedAt DateTime?
+  accounts        Account[]
+  campaigns       Campaign[]
+  pledges         Pledge[]
+  payouts         Payout[]
 }
 
 model Account {

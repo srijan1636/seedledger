@@ -19,6 +19,7 @@ import ActionButton from "@/components/ActionButton";
 import BackForm from "@/components/BackForm";
 import SubmitProof from "@/components/SubmitProof";
 import EarningsForm from "@/components/EarningsForm";
+import CreatorChannel from "@/components/CreatorChannel";
 
 export const dynamic = "force-dynamic";
 
@@ -133,6 +134,7 @@ export default async function CampaignPage({
         <div className="detail">
           <div className="detail-main">
             <p className="detail-desc">{campaign.description}</p>
+            <CreatorChannel creatorId={campaign.creatorId} />
 
             <div>
               <div className="bar">

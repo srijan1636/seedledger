@@ -10,6 +10,7 @@ import { statusLabel } from "@/lib/campaign-view";
 import AppNav from "@/components/AppNav";
 import AddMoney from "@/components/AddMoney";
 import WithdrawMoney from "@/components/WithdrawMoney";
+import YoutubeSection from "@/components/YoutubeSection";
 
 export const dynamic = "force-dynamic";
 
@@ -85,6 +86,8 @@ export default async function DashboardPage() {
               )}
             </div>
           </section>
+
+          {user.role === "CREATOR" && <YoutubeSection userId={user.id} />}
 
           {user.role === "CREATOR" && (
             <section className="panel">
