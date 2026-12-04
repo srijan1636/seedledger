@@ -1,0 +1,132 @@
+.recon-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  margin: 4px 0 18px;
+}
+.recon-stat {
+  padding: 16px 12px 16px 0;
+}
+.recon-stat-label {
+  color: var(--dim);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+.recon-stat-value {
+  font-family: var(--font-serif), serif;
+  font-size: 28px;
+  color: var(--white);
+}
+.recon-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: flex-start;
+}
+.health {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--soft);
+}
+.health strong {
+  color: var(--white);
+  font-weight: 500;
+}
+.health-ok {
+  border-color: rgba(98, 214, 165, 0.45);
+}
+.health-bad {
+  border-color: rgba(255, 138, 128, 0.5);
+}
+.layer-list {
+  margin: 0;
+  padding-left: 20px;
+  color: var(--soft);
+  font-size: 14px;
+  line-height: 1.8;
+}
+.exc-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--line);
+}
+.exc-item:last-child {
+  border-bottom: none;
+}
+.exc-main {
+  max-width: 560px;
+}
+.exc-title {
+  color: var(--white);
+  font-size: 15px;
+  font-weight: 500;
+}
+.exc-title a:hover {
+  text-decoration: underline;
+}
+.exc-text {
+  color: var(--dim);
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 6px 0 0;
+}
+.exc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.exc-actions input {
+  padding: 9px 12px;
+  border-radius: 12px;
+  border: 1px solid #3a3a3a;
+  background: #121212;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+  width: 180px;
+}
+.exc-actions input:focus {
+  border-color: var(--gold);
+}
+.kind-pill,
+.sev-pill {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  margin-right: 8px;
+  color: var(--soft);
+}
+.sev-HIGH {
+  color: #ff8a80;
+  border-color: rgba(255, 138, 128, 0.5);
+}
+.sev-MEDIUM {
+  color: var(--gold);
+  border-color: rgba(233, 180, 76, 0.5);
+}
+.sev-LOW {
+  color: var(--dim);
+}
+@media (max-width: 700px) {
+  .recon-stats {
+    grid-template-columns: 1fr 1fr;
+  }
+}

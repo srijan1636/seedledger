@@ -43,24 +43,55 @@ enum PledgeStatus {
   REFUNDED
 }
 
+enum ReconKind {
+  UNREPORTED_PAYMENT
+  UNSUPPORTED_REPORT
+  AMOUNT_MISMATCH
+  DUPLICATE_PAYMENT
+}
+
+enum ReconStatus {
+  OPEN
+  RESOLVED
+  DISMISSED
+}
+
+enum RiskRule {
+  EARNINGS_DROP
+  BACKER_CONCENTRATION
+  REPEATED_UNDERREPORTING
+}
+
+enum RiskSeverity {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum RiskStatus {
+  OPEN
+  REVIEWED
+}
+
 model User {
-  id              String     @id @default(cuid())
-  email           String     @unique
-  name            String
-  passwordHash    String
-  role            Role       @default(BACKER)
-  createdAt       DateTime   @default(now())
-  youtubeChannelId String?   @unique
-  youtubeTitle    String?
-  youtubeHandle   String?
-  youtubeThumb    String?
-  youtubeSubs     Int?
-  youtubeVideos   Int?
-  youtubeLinkedAt DateTime?
-  accounts        Account[]
-  campaigns       Campaign[]
-  pledges         Pledge[]
-  payouts         Payout[]
+  id               String     @id @default(cuid())
+  email            String     @unique
+  name             String
+  passwordHash     String
+  role             Role       @default(BACKER)
+  createdAt        DateTime   @default(now())
+  youtubeChannelId String?    @unique
+  youtubeTitle     String?
+  youtubeHandle    String?
+  youtubeThumb     String?
+  youtubeSubs      Int?
+  youtubeVideos    Int?
+  youtubeLinkedAt  DateTime?
+  accounts         Account[]
+  campaigns        Campaign[]
+  pledges          Pledge[]
+  payouts          Payout[]
+  riskFlags        RiskFlag[]
 }
 
 model Account {
@@ -102,24 +133,27 @@ model LedgerEntry {
 }
 
 model Campaign {
-  id           String         @id @default(cuid())
-  creatorId    String
-  title        String
-  description  String
-  goalPaise    Int
-  raisedPaise  Int            @default(0)
-  sharePercent Int
-  capPercent   Int            @default(150)
-  shareMonths  Int
-  deadline     DateTime
-  status       CampaignStatus @default(FUNDING)
-  liveAt       DateTime?
-  createdAt    DateTime       @default(now())
-  creator      User           @relation(fields: [creatorId], references: [id])
-  milestones   Milestone[]
-  pledges      Pledge[]
-  earnings     Earning[]
-  payouts      Payout[]
+  id               String            @id @default(cuid())
+  creatorId        String
+  title            String
+  description      String
+  goalPaise        Int
+  raisedPaise      Int               @default(0)
+  sharePercent     Int
+  capPercent       Int               @default(150)
+  shareMonths      Int
+  deadline         DateTime
+  status           CampaignStatus    @default(FUNDING)
+  liveAt           DateTime?
+  createdAt        DateTime          @default(now())
+  creator          User              @relation(fields: [creatorId], references: [id])
+  milestones       Milestone[]
+  pledges          Pledge[]
+  earnings         Earning[]
+  payouts          Payout[]
+  receivedPayments ReceivedPayment[]
+  reconExceptions  ReconException[]
+  riskFlags        RiskFlag[]
 
   @@index([creatorId])
   @@index([status])
@@ -183,4 +217,73 @@ model Payout {
   @@index([campaignId])
   @@index([backerId])
   @@index([earningId])
+}
+
+// A line on the platform statement: a payment that actually arrived
+model ReceivedPayment {
+  id            String   @id @default(cuid())
+  campaignId    String
+  amountPaise   Int
+  receivedAt    DateTime
+  reference     String?
+  source        String   @default("SIMULATED_STATEMENT")
+  demoEarningId String?
+  demoKey       String?
+  createdAt     DateTime @default(now())
+  campaign      Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@unique([demoEarningId, demoKey])
+  @@index([campaignId])
+}
+
+model ReconRun {
+  id             String           @id @default(cuid())
+  reportedCount  Int
+  receivedCount  Int
+  matchedCount   Int
+  exceptionCount Int
+  newExceptions  Int              @default(0)
+  createdAt      DateTime         @default(now())
+  exceptions     ReconException[]
+}
+
+model ReconException {
+  id            String      @id @default(cuid())
+  runId         String
+  campaignId    String
+  kind          ReconKind
+  earningId     String?
+  receivedIds   String[]
+  reportedPaise Int?
+  receivedPaise Int?
+  diffPaise     Int?
+  status        ReconStatus @default(OPEN)
+  note          String?
+  fingerprint   String      @unique
+  createdAt     DateTime    @default(now())
+  resolvedAt    DateTime?
+  run           ReconRun    @relation(fields: [runId], references: [id], onDelete: Cascade)
+  campaign      Campaign    @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@index([status])
+  @@index([campaignId])
+}
+
+model RiskFlag {
+  id            String       @id @default(cuid())
+  rule          RiskRule
+  severity      RiskSeverity
+  subjectUserId String
+  relatedUserId String?
+  campaignId    String?
+  message       String
+  fingerprint   String       @unique
+  status        RiskStatus   @default(OPEN)
+  createdAt     DateTime     @default(now())
+  reviewedAt    DateTime?
+  subject       User         @relation(fields: [subjectUserId], references: [id], onDelete: Cascade)
+  campaign      Campaign?    @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@index([status])
+  @@index([subjectUserId])
 }

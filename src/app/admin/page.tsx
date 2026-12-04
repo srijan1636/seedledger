@@ -65,6 +65,16 @@ export default async function AdminPage() {
 
         <div className="admin-stack">
           <section className="panel">
+            <h2>Reconciliation and risk</h2>
+            <p className="panel-text">
+              Match reported earnings against payments received, check the
+              ledger, and review risk flags.
+            </p>
+            <Link href="/admin/reconciliation" className="btn btn-primary">
+              Open reconciliation
+            </Link>
+          </section>
+          <section className="panel">
             <h2>Waiting for approval</h2>
             {waiting.length === 0 ? (
               <p className="panel-text">No proof is waiting right now.</p>
